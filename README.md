@@ -6,14 +6,14 @@ Your speech in a small window under the camera, next to the slide it belongs to,
 
 I share my whole desktop in calls, and I don't use PowerPoint, so I had no presenter view. I read my speech from a phone next to the laptop instead. ClockCue puts it on the Mac, where I'm already looking.
 
-**Try it in your own meeting app before you rely on it.** Start a call, join from your phone, share your whole screen and look at the phone.
+**Try it in your own meeting app before you rely on it.** Start a call, join from your phone, share your whole screen and look at the phone. [Check hiding](#check-hiding) keeps track of what you found.
 
 | | Where it stands today |
 |---|---|
 | Hidden in Teams, Google Meet, Zoom | not checked in a real call yet |
 | How it hides | it asks macOS to leave the window out of captures; an app that captures another way can still show it |
 | Follows your deck | no: you turn the deck and the notes separately |
-| Version | 0.1.0, built on your Mac with one script, used on one Mac so far |
+| Version | 0.2.0, built on your Mac with one script, used on one Mac so far |
 
 ## Install
 
@@ -54,6 +54,16 @@ In a talk with a deck, a slide without notes shows up in red, and so do notes wi
 The shortcuts work while your deck or browser is in front, and the window never takes the keyboard from it.
 
 Point at the window to get its buttons: text size, how see-through it is, the Library. Drag it by the slide picture or the row with the step's name, or drag an edge to resize it. Click the clock to start it. It turns red when you pass the time you planned for the slide.
+
+## Check hiding
+
+"Check hiding" in the Library answers two questions.
+
+**Does macOS leave the notes out right now?** "Check now" puts up two squares, one normal and one hidden the same way as your notes, and a test pattern in place of your speech. Then it captures the screen. It says "Hidden" only if it found the normal square and saw straight through the hidden windows in every picture. A faint trace or a single flash counts as visible, and if the normal square is missing it says "Couldn't check". Don't run it while you share.
+
+**Does your meeting app leave them out?** Only a real call shows that, because an app can capture the screen another way. After a test call, press "It was hidden" or "It was visible". ClockCue remembers it with the versions of the app and macOS, and asks for a new test when one of them changes. It can't notice a change on the side of Google Meet's website.
+
+"Check now" needs the Screen Recording permission, and macOS asks for it the first time. Nothing else in ClockCue uses it. The pictures are judged in memory and never saved. After an update of ClockCue, macOS asks again.
 
 ## What others can still see
 

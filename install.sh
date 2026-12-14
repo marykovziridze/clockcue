@@ -17,7 +17,7 @@ case "${1:-}" in
   --remove)
     quit_app
     rm -rf "$APP"
-    if [ -z "${CLOCKCUE_APPS:-}" ]; then defaults delete "$ID" >/dev/null 2>&1 || true; fi
+    if [ -z "${CLOCKCUE_APPS:-}" ]; then defaults delete "$ID" >/dev/null 2>&1 || true; tccutil reset ScreenCapture "$ID" >/dev/null 2>&1 || true; fi
     echo "Removed $APP."
     if [ -d "$TALKS" ]; then echo "Your talks are still in \"$TALKS\". Delete that folder too if you don't need them."; fi
     exit 0 ;;
@@ -35,5 +35,8 @@ mkdir -p "$APPS"
 quit_app
 rm -rf "$APP"
 cp -R build/ClockCue.app "$APP"
+# macOS ties the screen recording permission, which only "Check hiding" uses, to one exact build. After an update the old
+# switch still looks on but no longer works, so it is cleared and macOS asks again.
+if [ -z "${CLOCKCUE_APPS:-}" ]; then tccutil reset ScreenCapture "$ID" >/dev/null 2>&1 || true; fi
 echo "Installed $APP"
 if [ -z "${CLOCKCUE_APPS:-}" ]; then open "$APP"; fi

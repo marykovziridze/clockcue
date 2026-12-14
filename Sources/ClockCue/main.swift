@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         watch = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.model.reloadIfChanged() } }
         NSApp.mainMenu = LibraryWindow.menu()
         shelf.present = { [weak self] in self?.present($0) }
+        shelf.hiding.check = { [weak self] in guard let self else { return (.unsure, nil) }; return await Hider.run(self.panel) }
         shelf.changed = { [weak self] in self?.model.reloadIfChanged() }
         shelf.removed = { [weak self] f in self?.model.close(f); self?.model.refresh() }
         openLibrary()
@@ -80,6 +81,9 @@ if args.count >= 3, args[1] == "--import" {
             exit(0)
         } catch { FileHandle.standardError.write(Data((error.localizedDescription + "\n").utf8)); exit(1) }
     }
+} else if args.count >= 3, args[1] == "--look" {
+    delegate = nil
+    Task { @MainActor in print(await Looker.run(args[2]).rawValue); exit(0) }
 } else if args.count >= 3, args[1] == "--check" {
     delegate = nil
     Task { @MainActor in exit(await Check.run(into: URL(fileURLWithPath: args[2])) ? 0 : 1) }

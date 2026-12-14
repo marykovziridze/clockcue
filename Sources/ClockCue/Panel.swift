@@ -9,7 +9,7 @@ final class NotesPanel: NSPanel {
     static let compact = NSSize(width: 360, height: 150)
     init() {
         super.init(contentRect: NSRect(origin: .zero, size: Self.compact), styleMask: [.borderless, .nonactivatingPanel, .resizable], backing: .buffered, defer: false)
-        sharingType = .none
+        leaveOutOfCapture()
         level = .statusBar
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         isOpaque = false; backgroundColor = .clear; hasShadow = true

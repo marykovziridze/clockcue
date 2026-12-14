@@ -8,7 +8,10 @@ import ClockCueCore
 final class Shelf {
     struct Entry: Identifiable { var folder: URL, talk: Talk, added: Date; var id: URL { folder } }
     var entries: [Entry] = []
-    var selected: URL?
+    var selected: URL? { didSet { showHiding = false } }
+    /// The right side shows the hiding check in place of a talk.
+    var showHiding = false
+    let hiding: HidingLog
     var search = ""
     var progress: String?
     var message: String?
@@ -18,7 +21,7 @@ final class Shelf {
     var changed: () -> Void = {}
     var removed: (URL) -> Void = { _ in }
 
-    init(root: URL = Library.root) { self.root = root; refresh(); selected = entries.first?.folder }
+    init(root: URL = Library.root, hiding: HidingLog? = nil) { self.root = root; self.hiding = hiding ?? HidingLog(); refresh(); selected = entries.first?.folder }
 
     var shown: [Entry] {
         let q = search.trimmingCharacters(in: .whitespaces)
@@ -97,7 +100,8 @@ struct LibraryView: View {
                 list.frame(width: 270)
                 ink.line.frame(width: 1)
                 Group {
-                    if let e = shelf.current { TalkDetail(shelf: shelf, entry: e, ink: ink).id(e.folder) } else { empty }
+                    if shelf.showHiding { HidingView(log: shelf.hiding, ink: ink) }
+                    else if let e = shelf.current { TalkDetail(shelf: shelf, entry: e, ink: ink).id(e.folder) } else { empty }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -133,7 +137,7 @@ struct LibraryView: View {
                 LazyVStack(spacing: 2) {
                     ForEach(shelf.shown) { e in
                         Button { shelf.selected = e.folder } label: { row(e) }.buttonStyle(.plain)
-                            .accessibilityAddTraits(e.folder == shelf.selected ? .isSelected : [])
+                            .accessibilityAddTraits(e.folder == shelf.selected && !shelf.showHiding ? .isSelected : [])
                     }
                     if shelf.shown.isEmpty, !shelf.entries.isEmpty {
                         Text("Nothing found.").font(.system(size: 13)).foregroundStyle(ink.grey).padding(12)
@@ -144,6 +148,8 @@ struct LibraryView: View {
             ink.line.frame(height: 1)
             HStack {
                 Button("Add talk") { shelf.pick() }.disabled(shelf.progress != nil)
+                Spacer()
+                Button("Check hiding") { shelf.showHiding = true }
                 Spacer()
                 Button("Export all") { shelf.export() }.disabled(shelf.entries.isEmpty).opacity(shelf.entries.isEmpty ? 0.4 : 1)
             }
@@ -160,7 +166,7 @@ struct LibraryView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(8).background(RoundedRectangle(cornerRadius: 8).fill(ink.ink.opacity(e.folder == shelf.selected ? 0.10 : 0)))
+        .padding(8).background(RoundedRectangle(cornerRadius: 8).fill(ink.ink.opacity(e.folder == shelf.selected && !shelf.showHiding ? 0.10 : 0)))
         .contentShape(Rectangle())
     }
 }
@@ -351,7 +357,7 @@ struct NotesEditor: NSViewRepresentable {
 enum LibraryWindow {
     static func make(_ shelf: Shelf) -> NSWindow {
         let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 680), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-        w.title = "ClockCue"; w.sharingType = .none; w.isReleasedWhenClosed = false
+        w.title = "ClockCue"; w.leaveOutOfCapture(); w.isReleasedWhenClosed = false
         w.contentMinSize = NSSize(width: 760, height: 440)
         let h = NSHostingView(rootView: LibraryView(shelf: shelf)); h.sizingOptions = []
         w.contentView = h

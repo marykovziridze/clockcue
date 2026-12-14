@@ -251,4 +251,33 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(back.count, 1); XCTAssertNotEqual(back[0].path, f.path); XCTAssertEqual(Library.load(back[0]), Library.load(f))
         XCTAssertEqual(try Data(contentsOf: back[0].appendingPathComponent("slides/1.png")), Data([1, 2]))
     }
+
+    // MARK: hiding
+    /// A grey screen with the bare plate at the left and the plate behind a hidden window at the right.
+    func judged(_ right: Hiding.Mark?, bare: Bool = true, frames: Int = 10) -> Hiding.Verdict {
+        let scene = Hiding.Scene(display: 0, width: 200, height: 100, bare: .init(x: 0, y: 0, width: 80, height: 80), covered: [.init(x: 100, y: 0, width: 80, height: 80)])
+        var px = [UInt8](repeating: 128, count: 200 * 100 * 4), j = Hiding.Judge(scene)
+        func put(_ m: Hiding.Mark, _ x0: Int) { for y in 0..<80 { for x in 0..<80 { for b in 0..<3 { px[(y * 200 + x0 + x) * 4 + b] = m.dark(y / 10, x / 10) ? 20 : 240 } } } }
+        if bare { put(.plate, 0) }
+        if let right { put(right, 100) }
+        px.withUnsafeBytes { p in for _ in 0..<frames { j.add(.init(base: p.baseAddress!, width: 200, height: 100, rowBytes: 800)) } }
+        return j.verdict
+    }
+    func testHiddenHasToBeProven() {
+        XCTAssertEqual(judged(.plate), .hidden)
+        XCTAssertEqual(judged(.hidden), .visible)
+        XCTAssertEqual(judged(nil), .blank)
+        XCTAssertEqual(judged(.plate, bare: false), .unsure)
+        XCTAssertEqual(judged(nil, bare: false), .unsure)
+        XCTAssertEqual(judged(.plate, frames: 3), .unsure)
+    }
+    func testPatternsHaveNothingInCommon() {
+        let a = Hiding.Mark.plate.rawValue, b = Hiding.Mark.hidden.rawValue
+        XCTAssertEqual([a, b, a ^ b].map(\.nonzeroBitCount), [32, 32, 32])
+    }
+    func testACallIsOnlyTrueForItsVersions() {
+        let s = Seen(hidden: true, date: Date(), app: "1", macOS: "27.2", clockcue: "1")
+        XCTAssertEqual(s.changed(app: "1", name: "Teams", macOS: "27.2", clockcue: "1"), [])
+        XCTAssertEqual(s.changed(app: "2", name: "Teams", macOS: "27.3", clockcue: "1"), ["Teams", "macOS"])
+    }
 }

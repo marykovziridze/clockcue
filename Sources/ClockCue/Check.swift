@@ -56,6 +56,7 @@ enum Check {
         await desktop(m, dir)
         await library(m, dir)
         await speech(store, dir)
+        await hiding(p, dir)
         // Scrolling by shortcut, measured on the real scroll view.
         m.index = 1
         let w = window(AnyView(NotesView(model: m)), NotesPanel.compact.width, NotesPanel.compact.height)
@@ -152,6 +153,77 @@ enum Check {
             host.cacheDisplay(in: host.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("library-speech-\(dark ? "dark" : "light").png"))
         }
+    }
+
+    /// The hiding check, judged on made-up screens drawn from its real test windows: every way to fail has to be caught.
+    static func hiding(_ notes: NotesPanel, _ dir: URL) async {
+        let s = NSScreen.main!, q = Hider.squares(on: s.visibleFrame, avoiding: notes.frame), right = NSRect(x: q.midX, y: q.minY, width: q.width / 2, height: q.height)
+        let plate = Hider.window(.plate, q, columns: 2, level: 1), probe = Hider.window(.hidden, right, level: 2), under = Hider.window(.plate, notes.frame, level: 0)
+        expect("the test window hides by the same setting as the notes", probe.sharingType == notes.sharingType && probe.sharingType == .none && plate.sharingType != .none && under.sharingType != .none)
+        expect("test windows were not shown", ![plate, probe, under].contains { $0.isVisible })
+        expect("the squares stay clear of the notes", !q.intersects(notes.frame) && s.frame.contains(q) && !Hider.squares(on: s.visibleFrame, avoiding: q).intersects(q))
+        let cover = Hider.window(.hidden, notes.frame, level: 0), scene = Hider.scene(display: 0, screen: s.frame, squares: q, notes: notes.frame)
+
+        struct Fault { var probe = 0.0, notes = 0.0, plate = true, box = false, from = 0, to = 99 }
+        func picture(_ f: Fault, _ n: Int, _ k: Double) -> CGContext {
+            let w = Int(s.frame.width * k), h = Int(s.frame.height * k)
+            let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue)!
+            c.scaleBy(x: k, y: k)
+            // A striped desktop that keeps moving.
+            for x in stride(from: 0.0, to: s.frame.width, by: 30) { c.setFillColor(gray: Int(x / 30 + Double(n)) % 3 == 0 ? 0.2 : 0.8, alpha: 1); c.fill(CGRect(x: x, y: 0, width: 30, height: s.frame.height)) }
+            func put(_ w: NSPanel, _ a: Double) {
+                guard a > 0, let v = w.contentView as? MarkView else { return }
+                v.inverted = n % 2 == 1
+                let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds)!; v.cacheDisplay(in: v.bounds, to: rep)
+                c.saveGState(); c.setAlpha(a); c.draw(rep.cgImage!, in: w.frame.offsetBy(dx: -s.frame.minX, dy: -s.frame.minY)); c.restoreGState()
+            }
+            let on = (f.from...f.to).contains(n)
+            put(under, 1); if f.plate || !on { put(plate, 1) }
+            if on { put(probe, f.probe); put(cover, f.notes); if f.box { c.setFillColor(gray: 0, alpha: 1); c.fill(right) } }
+            return c
+        }
+        func verdict(_ f: Fault, frames: Int = 14, scale k: Double = 1) -> Hiding.Verdict {
+            var j = Hiding.Judge(scene)
+            for n in 0..<frames { let c = picture(f, n, k); j.add(.init(base: UnsafeRawPointer(c.data!), width: c.width, height: c.height, rowBytes: c.bytesPerRow)) }
+            return j.verdict
+        }
+        for k in [1.0, 2.0, 0.75] { expect("hidden is seen as hidden at scale \(k)", verdict(Fault(), scale: k) == .hidden) }
+        expect("a visible test window is caught", verdict(Fault(probe: 1)) == .visible)
+        expect("a visible notes window is caught", verdict(Fault(notes: 1)) == .visible)
+        expect("a faint trace of the notes is caught", verdict(Fault(notes: 0.2)) == .visible)
+        expect("notes that flash up in one picture are caught", verdict(Fault(notes: 1, from: 6, to: 6)) == .visible)
+        expect("a blank box is not called hidden", verdict(Fault(box: true)) == .blank)
+        expect("no normal square means no answer", verdict(Fault(plate: false)) == .unsure)
+        expect("losing the normal square halfway means no answer", verdict(Fault(plate: false, from: 9, to: 13)) == .unsure)
+        expect("too few pictures mean no answer", verdict(Fault(), frames: 4) == .unsure)
+        let png = NSBitmapImageRep(cgImage: picture(Fault(probe: 1), 0, 1).makeImage()!)
+        try? png.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("hiding-made-up-screen.png"))
+
+        // The record of calls, with apps that are made up.
+        let name = "clockcue-check-hiding", d = UserDefaults(suiteName: name)!; d.removePersistentDomain(forName: name)
+        defer { d.removePersistentDomain(forName: name) }
+        let log = HidingLog(store: d, macOS: "27.2", clockcue: "1"), teams = HidingLog.App(id: "t", name: "Teams", product: "Teams", version: "1"), zoom = HidingLog.App(id: "z", name: "Zoom", product: "Zoom", version: "7")
+        let meet = HidingLog.App(id: "s", name: "Google Meet in Safari", product: "Safari", version: "27"), new = HidingLog.App(id: "c", name: "Google Meet in Chrome", product: "Chrome", version: "9")
+        log.record(teams, hidden: true); log.record(zoom, hidden: false); log.record(meet, hidden: true)
+        expect("confirmed calls are remembered", HidingLog(store: d, macOS: "27.2", clockcue: "1").calls == log.calls && log.calls.count == 3)
+        func settle(_ l: HidingLog) async { l.run(); for _ in 0..<40 where l.running { try? await Task.sleep(for: .milliseconds(25)) } }
+        log.check = { (.hidden, nil) }; await settle(log); expect("a good check is kept", log.last?.verdict == .hidden && log.problem == nil)
+        let shelf = Shelf(root: dir.appendingPathComponent("none"), hiding: log); shelf.showHiding = true
+        func shot(_ n: String, _ dark: Bool, _ width: Double = 1000, _ height: Double = 680) async {
+            let win = window(AnyView(LibraryView(shelf: shelf).environment(\.colorScheme, dark ? .dark : .light)), width, height), host = win.contentView!
+            try? await Task.sleep(for: .milliseconds(200))
+            log.apps = [teams, zoom, HidingLog.App(id: "s", name: meet.name, product: "Safari", version: "28"), new]
+            try? await Task.sleep(for: .milliseconds(300))
+            guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+            host.cacheDisplay(in: host.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent(n + ".png"))
+        }
+        await shot("hiding-light", false); await shot("hiding-dark", true); await shot("hiding-small", false, 760, 440)
+        log.last = .init(verdict: .visible, date: Date(), macOS: "27.2", clockcue: "1"); await shot("hiding-visible", false)
+        log.check = { (.permission, nil) }; await settle(log)
+        expect("a failed check wipes the old answer", log.last == nil && log.problem != nil && HidingLog(store: d, macOS: "27.2", clockcue: "1").last == nil)
+        await shot("hiding-permission", false)
+        shelf.selected = shelf.selected; expect("picking a talk leaves the hiding page", !shelf.showHiding)
     }
 
     /// The notes at true scale on this Mac's screen, with the current slide presented full screen behind them.
