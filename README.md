@@ -1,6 +1,6 @@
 # ClockCue
 
-ClockCue is a Mac app that shows your speaker notes while you share your screen. The notes float in a small window on top of your other apps, and the aim is that only you see them.
+ClockCue is a Mac app made to keep your speaker notes hidden while you share your whole screen. You see the notes in a small window on top of your other apps. The people in the call should see your screen without them.
 
 You give it your slides and your speech, and it shows each part beside a picture of its slide. It also works with a speech alone, for example when you give a demo.
 
