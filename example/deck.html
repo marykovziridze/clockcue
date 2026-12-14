@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>The edge of the table</title>
+<style>
+  body { margin: 0; font-family: -apple-system, "Segoe UI", sans-serif; color: #1d2a26; }
+  .slide { position: fixed; inset: 0; display: none; padding: 29vh 7vw 0; box-sizing: border-box; }
+  .slide.on { display: block; }
+  h1 { font-size: 11vh; line-height: 1.02; letter-spacing: -.03em; margin: 0; max-width: 11em; }
+  p { font-size: 4vh; margin: 2vh 0 0; max-width: 22em; line-height: 1.35; }
+  svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 48%; }
+  .a { background: #f6c445; } .b { background: #f5efe2; } .c { background: #9fd3c0; } .d { background: #f5efe2; } .e { background: #f08a6c; }
+</style>
+<section class="slide a"><h1>The edge of the table</h1><p>A talk by a cat</p>
+  <svg viewBox="0 0 1280 400" preserveAspectRatio="xMidYMax slice"><rect x="560" y="290" width="720" height="26" fill="#1d2a26"/><rect x="1130" y="316" width="26" height="84" fill="#1d2a26"/>
+  <path d="M900 290c-14-70 6-120 40-140l-8-52 34 26h44l34-26-8 52c40 24 58 78 46 140z" fill="#1d2a26"/><circle cx="968" cy="158" r="7" fill="#f6c445"/><circle cx="1010" cy="158" r="7" fill="#f6c445"/><path d="M1076 284c60 0 70-60 40-92" fill="none" stroke="#1d2a26" stroke-width="18" stroke-linecap="round"/>
+  <path d="M580 290v-62h62v62zM642 240h20v30h-20" fill="#f5efe2" stroke="#1d2a26" stroke-width="8"/></svg></section>
+<section class="slide b"><h1>Things are on tables</h1><p>Nobody has explained why.</p>
+  <svg viewBox="0 0 1280 400" preserveAspectRatio="xMidYMax slice"><rect x="90" y="290" width="1100" height="26" fill="#1d2a26"/><rect x="150" y="316" width="26" height="84" fill="#1d2a26"/><rect x="1104" y="316" width="26" height="84" fill="#1d2a26"/>
+  <rect x="240" y="200" width="80" height="90" fill="#f08a6c"/><rect x="470" y="254" width="150" height="36" fill="#9fd3c0"/><rect x="760" y="130" width="50" height="160" fill="#f6c445"/><circle cx="1000" cy="245" r="45" fill="#f08a6c"/></svg></section>
+<section class="slide c"><h1>Look at it. Push slowly.</h1><p>Eye contact matters.</p>
+  <svg viewBox="0 0 1280 400" preserveAspectRatio="xMidYMax slice"><rect x="0" y="250" width="820" height="26" fill="#1d2a26"/><path d="M0 206h700a22 22 0 0 1 0 44H0z" fill="#1d2a26"/><g transform="rotate(24 800 240)"><path d="M740 250v-84h84v84zM824 184h24v40h-24" fill="#f5efe2" stroke="#1d2a26" stroke-width="8"/></g><path d="M930 270v70m-18-20l18 22 18-22" fill="none" stroke="#1d2a26" stroke-width="8"/></svg></section>
+<section class="slide d"><h1>The results</h1>
+  <svg viewBox="0 0 1280 400" preserveAspectRatio="xMidYMax slice" style="height:54%" font-family="-apple-system,sans-serif" font-size="34" font-weight="700" fill="#1d2a26"><rect x="160" y="140" width="240" height="190" fill="#f08a6c"/><rect x="520" y="60" width="240" height="270" fill="#f6c445"/><rect x="880" y="324" width="240" height="6" fill="#1d2a26"/>
+  <text x="160" y="375">Cups</text><text x="520" y="375">Pens</text><text x="880" y="375">Regret</text><text x="160" y="125">9</text><text x="520" y="45">14</text><text x="880" y="308">0</text></svg></section>
+<section class="slide e"><h1>Next: the shelf</h1><p>Questions after my nap.</p>
+  <svg viewBox="0 0 1280 400" preserveAspectRatio="xMidYMax slice"><rect x="520" y="200" width="760" height="26" fill="#1d2a26"/><rect x="640" y="90" width="44" height="110" fill="#f5efe2"/><rect x="700" y="60" width="44" height="140" fill="#9fd3c0"/><rect x="760" y="100" width="44" height="100" fill="#f6c445"/><circle cx="1010" cy="158" r="42" fill="#f5efe2"/></svg></section>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  let i = Math.min(Math.max((parseInt(location.hash.slice(1)) || 1) - 1, 0), slides.length - 1);
+  const show = () => { slides.forEach((s, k) => s.classList.toggle('on', k === i)); history.replaceState(null, '', '#' + (i + 1)); };
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === ' ') i = Math.min(i + 1, slides.length - 1);
+    else if (e.key === 'ArrowLeft') i = Math.max(i - 1, 0);
+    else return;
+    show();
+  });
+  show();
+</script>
+</html>
