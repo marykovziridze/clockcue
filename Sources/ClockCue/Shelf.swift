@@ -118,8 +118,8 @@ struct LibraryView: View {
 
     private var empty: some View {
         VStack(spacing: 8) {
-            Text("Drop a deck and its speech here").font(.system(size: 20, weight: .bold)).foregroundStyle(ink.ink)
-            Text("Deck: HTML or PDF. Speech: Word, PDF, text or Markdown.").font(.system(size: 14)).foregroundStyle(ink.grey)
+            Text("Drop a speech here, with its deck if you have one").font(.system(size: 20, weight: .bold)).foregroundStyle(ink.ink)
+            Text("Speech: Word, PDF, HTML, text or Markdown. Deck: HTML or PDF.").font(.system(size: 14)).foregroundStyle(ink.grey)
         }
         .multilineTextAlignment(.center).padding(24)
     }
@@ -153,7 +153,7 @@ struct LibraryView: View {
 
     private func row(_ e: Shelf.Entry) -> some View {
         HStack(spacing: 10) {
-            Cover(image: Pictures.of(e.talk.slides.first { $0.image != nil }?.image, in: e.folder), ink: ink).frame(width: 72, height: 41)
+            Cover(image: Pictures.of(e.talk.slides.first { $0.image != nil }?.image, in: e.folder), steps: e.talk.isSpeech ? e.talk.slides.count : 0, ink: ink).frame(width: 72, height: 41)
             VStack(alignment: .leading, spacing: 2) {
                 Text(e.talk.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(ink.ink).lineLimit(2)
                 Text(e.added.formatted(.dateTime.day().month().year())).font(.system(size: 12)).foregroundStyle(ink.grey)
@@ -166,11 +166,12 @@ struct LibraryView: View {
 }
 
 struct Cover: View {
-    let image: NSImage?, ink: Ink
+    let image: NSImage?, steps: Int, ink: Ink
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 4).fill(ink.ink.opacity(0.06))
             if let image { Image(nsImage: image).resizable().aspectRatio(contentMode: .fit) }
+            else if steps > 0 { Dial(count: steps, index: 0, ink: ink).frame(width: 26, height: 26) }
         }
         .clipShape(RoundedRectangle(cornerRadius: 4)).overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(ink.line))
     }
@@ -179,6 +180,7 @@ struct Cover: View {
 /// Every slide beside what you say on it.
 struct TalkDetail: View {
     let shelf: Shelf, entry: Shelf.Entry, ink: Ink
+    private var speech: Bool { entry.talk.isSpeech }
     private var missing: Int { entry.talk.slides.filter { !$0.hasNotes }.count }
 
     var body: some View {
@@ -188,7 +190,7 @@ struct TalkDetail: View {
                     TextField("Title", text: Binding(get: { entry.talk.title }, set: { v in shelf.edit(entry.folder) { $0.title = v } }))
                         .textFieldStyle(.plain).font(.system(size: 20, weight: .bold)).foregroundStyle(ink.ink).autocorrectionDisabled()
                     if missing > 0 {
-                        Text(missing == 1 ? "1 slide has no notes" : "\(missing) slides have no notes").font(.system(size: 13, weight: .medium)).foregroundStyle(ink.red)
+                        Text(missing == 1 ? "1 \(speech ? "step" : "slide") has no notes" : "\(missing) \(speech ? "steps" : "slides") have no notes").font(.system(size: 13, weight: .medium)).foregroundStyle(ink.red)
                     }
                 }
                 Button("Delete") { shelf.trash(entry.folder) }.buttonStyle(Press(ink: ink))
@@ -203,12 +205,40 @@ struct TalkDetail: View {
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(Array(entry.talk.slides.enumerated()), id: \.offset) { i, s in
-                        slide(i, s)
+                        if speech { step(i, s) } else { slide(i, s) }
                         ink.line.frame(height: 1)
                     }
                 }
                 .padding(.horizontal, 20)
             }
+        }
+    }
+
+    /// A part of a speech without slides: its name, which is what you see while you say it, and the words.
+    private func step(_ i: Int, _ s: Slide) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
+            Text("\(i + 1)").font(.system(size: 14, weight: .bold)).monospacedDigit().foregroundStyle(ink.ink).frame(width: 22, alignment: .trailing)
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) {
+                    TextField("Name this step", text: Binding(get: { s.title }, set: { v in edit(i) { $0.title = v } })).font(.system(size: 15, weight: .bold))
+                    time(i, s).multilineTextAlignment(.trailing).frame(width: 120)
+                }
+                .textFieldStyle(.plain).autocorrectionDisabled().foregroundStyle(ink.ink)
+                words(i, s)
+            }
+        }
+        .padding(.vertical, 18)
+    }
+
+    private func time(_ i: Int, _ s: Slide) -> some View {
+        TextField("Time", text: Binding(get: { s.time }, set: { v in edit(i) { $0.time = v } })).textFieldStyle(.plain).font(.system(size: 13)).autocorrectionDisabled()
+    }
+
+    private func words(_ i: Int, _ s: Slide) -> some View {
+        ZStack(alignment: .topLeading) {
+            NotesEditor(text: TalkFile.text(s.blocks), ink: ink) { t in edit(i) { $0.blocks = TalkFile.blocks(t.components(separatedBy: .newlines), joinLines: false) } }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if !s.hasNotes { Text("No notes").font(.system(size: 15, weight: .medium)).foregroundStyle(ink.red).allowsHitTesting(false) }
         }
     }
 
@@ -224,18 +254,13 @@ struct TalkDetail: View {
                 }
                 HStack(spacing: 6) {
                     Text("\(i + 1)").font(.system(size: 14, weight: .bold)).monospacedDigit()
-                    TextField("Time", text: Binding(get: { s.time }, set: { v in edit(i) { $0.time = v } })).textFieldStyle(.plain).font(.system(size: 13)).autocorrectionDisabled()
+                    time(i, s)
                 }
                 .foregroundStyle(ink.ink)
             }
             .frame(width: 220)
             VStack(alignment: .leading, spacing: 6) {
-                ZStack(alignment: .topLeading) {
-                    NotesEditor(text: TalkFile.text(s.blocks), ink: ink) { t in edit(i) { $0.blocks = TalkFile.blocks(t.components(separatedBy: .newlines), joinLines: false) } }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if !s.hasNotes { Text("No notes").font(.system(size: 15, weight: .medium)).foregroundStyle(ink.red).allowsHitTesting(false) }
-                }
-                .frame(minHeight: 104, alignment: .top)
+                words(i, s).frame(minHeight: 104, alignment: .top)
                 HStack(spacing: 4) {
                     // Both move this slide's notes and every later one, so a gap closes or opens in one step.
                     Button("Move notes up") { shelf.edit(entry.folder) { $0.pullNotes(from: i) } }

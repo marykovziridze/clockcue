@@ -1,6 +1,6 @@
 # ClockCue
 
-Your speech in a small window under the camera, next to the slide it belongs to. It is made to stay out of the screen you share.
+Your speech in a small window under the camera, next to the slide it belongs to, or on its own when you give a demo. It is made to stay out of the screen you share.
 
 <img src="docs/demo.gif" width="760" alt="A deck and a speech file are dropped on the ClockCue Library. It takes a picture of each slide and lists it beside its notes. After a click on Present, the first slide fills the screen with a small notes window at the top. Control, Option and the right arrow move the notes to the next slide. At the end a switch changes from You see to They see, and the notes window is gone while the slide stays.">
 
@@ -37,21 +37,23 @@ Drop the deck and its speech on the Library together. To try it, use the cat's t
 - **Speech:** Word, PDF, text or Markdown. Start each slide's part with a line like `Slide 3: The results (5 to 7 min)`. Markdown headings, numbered headings and dividing lines work too.
 - **Or one page with both:** an `.html` page with a card per slide, its picture and its notes.
 
+**No slides?** Drop the speech alone, also as a web page. Each heading becomes a step, so name the steps after what you do on screen: "Open the app", "Show the search". The notes get the full width of the window, with the step's name above them. A speech without headings is one text to scroll. [example/demo.md](example/demo.md) is the cat's demo.
+
 <img src="docs/library.png" width="760" alt="The ClockCue Library. On the left a search field and the list of talks. On the right every slide of the open talk beside its notes, with buttons to move notes up or down, and Delete and Present at the top.">
 
-A slide without notes shows up in red, and so do notes without a slide. "Move notes down" shifts that slide's notes and all later ones by one slide, and "Move notes up" closes the gap again. Everything you type is saved at once.
+In a talk with a deck, a slide without notes shows up in red, and so do notes without a slide. "Move notes down" shifts that slide's notes and all later ones by one slide, and "Move notes up" closes the gap again. Everything you type is saved at once.
 
 ## Present
 
 | Keys | What they do |
 |---|---|
-| Control Option → or ← | next or previous slide |
+| Control Option → or ← | next or previous slide or step |
 | Control Option ↓ or ↑ | scroll the notes |
 | Control Option N | show or hide the window |
 
 The shortcuts work while your deck or browser is in front, and the window never takes the keyboard from it.
 
-Point at the window to get its buttons: text size, how see-through it is, the Library. Drag it by the slide picture, or drag an edge to resize it. Click the clock to start it. It turns red when you pass the time you planned for the slide.
+Point at the window to get its buttons: text size, how see-through it is, the Library. Drag it by the slide picture or the row with the step's name, or drag an edge to resize it. Click the clock to start it. It turns red when you pass the time you planned for the slide.
 
 ## What others can still see
 

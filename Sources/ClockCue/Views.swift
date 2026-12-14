@@ -73,12 +73,19 @@ struct NotesView: View {
             Group {
                 if model.talk == nil { Text("Open the Library to pick or add a talk.").font(.system(size: 13)).foregroundStyle(ink.ink).padding(12) }
                 else if model.slide == nil { Text("This talk has no slides yet.").font(.system(size: 13)).foregroundStyle(ink.ink).padding(12) }
+                else if model.talk?.isSpeech == true {
+                    VStack(spacing: 0) {
+                        bar.padding(.trailing, 10).frame(height: 30).contentShape(Rectangle()).gesture(WindowDragGesture())
+                        notes
+                    }
+                    .padding(.leading, 12)
+                }
                 else {
                     HStack(alignment: .top, spacing: 12) {
                         side.frame(width: min(max(g.size.width * 0.26, 88), 240)).padding(.vertical, 10)
                             .frame(maxHeight: .infinity, alignment: .top)
                             .contentShape(Rectangle()).gesture(WindowDragGesture())
-                        NotesScroll(model: model, ink: ink).id("\(model.folder?.path ?? "")#\(model.index)")
+                        notes
                     }
                     .padding(.leading, 10)
                 }
@@ -101,15 +108,31 @@ struct NotesView: View {
         .dropDestination(for: URL.self) { files, _ in add(files); return true } isTargeted: { dropping = $0 }
     }
 
+    private var notes: some View { NotesScroll(model: model, ink: ink).id("\(model.folder?.path ?? "")#\(model.index)") }
+
+    /// A speech without slides: the step in one row, so the words get the full width.
+    private var bar: some View {
+        HStack(spacing: 10) {
+            if model.count > 1 { place }
+            Text(model.slide?.title ?? "").font(.system(size: 13, weight: .semibold)).foregroundStyle(ink.ink).lineLimit(1)
+            Spacer(minLength: 0)
+            timer
+        }
+    }
+
+    private var place: some View {
+        HStack(spacing: 5) {
+            Dial(count: model.count, index: model.index, ink: ink).frame(width: 18, height: 18)
+            Text("\(model.index + 1) / \(model.count)").font(.system(size: 13, weight: .bold)).monospacedDigit().fixedSize()
+        }
+        .foregroundStyle(ink.ink)
+    }
+
     /// Where you are: the slide, its number on the dial, and the time.
     private var side: some View {
         VStack(alignment: .leading, spacing: 6) {
             picture
-            HStack(spacing: 5) {
-                Dial(count: model.count, index: model.index, ink: ink).frame(width: 18, height: 18)
-                Text("\(model.index + 1) / \(model.count)").font(.system(size: 13, weight: .bold)).monospacedDigit().fixedSize()
-            }
-            .foregroundStyle(ink.ink)
+            place
             timer
         }
     }
@@ -145,8 +168,8 @@ struct NotesView: View {
 
     private var controls: some View {
         HStack(spacing: 0) {
-            Button { model.go(-1) } label: { Image(systemName: "arrow.left") }.disabled(model.index == 0).opacity(model.index == 0 ? 0.35 : 1).accessibilityLabel("Previous slide")
-            Button { model.go(1) } label: { Image(systemName: "arrow.right") }.disabled(model.index + 1 >= model.count).opacity(model.index + 1 >= model.count ? 0.35 : 1).accessibilityLabel("Next slide")
+            Button { model.go(-1) } label: { Image(systemName: "arrow.left") }.disabled(model.index == 0).opacity(model.index == 0 ? 0.35 : 1).accessibilityLabel(model.talk?.isSpeech == true ? "Previous step" : "Previous slide")
+            Button { model.go(1) } label: { Image(systemName: "arrow.right") }.disabled(model.index + 1 >= model.count).opacity(model.index + 1 >= model.count ? 0.35 : 1).accessibilityLabel(model.talk?.isSpeech == true ? "Next step" : "Next slide")
             Button("Library", action: library)
             Spacer(minLength: 0)
             Button { model.textSize = max(model.textSize - 1, Model.textRange.lowerBound) } label: { Text("A").font(.system(size: 11, weight: .medium)) }.accessibilityLabel("Smaller text")
@@ -201,7 +224,7 @@ struct NotesScroll: View {
                 }
             }
             .foregroundStyle(ink.ink).frame(maxWidth: 720, alignment: .leading).frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 9).padding(.bottom, 14).padding(.trailing, 12)
+            .padding(.top, model.talk?.isSpeech == true ? 2 : 9).padding(.bottom, 14).padding(.trailing, 12)
         }
         .scrollIndicators(.never)
         // The last line fades out while there is more below.

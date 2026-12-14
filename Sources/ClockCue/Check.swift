@@ -55,6 +55,7 @@ enum Check {
         }
         await desktop(m, dir)
         await library(m, dir)
+        await speech(store, dir)
         // Scrolling by shortcut, measured on the real scroll view.
         m.index = 1
         let w = window(AnyView(NotesView(model: m)), NotesPanel.compact.width, NotesPanel.compact.height)
@@ -119,6 +120,38 @@ enum Check {
         await shot("library-empty", false, none)
         none.say("Save talk.pptx as PDF first, then drop the PDF.", failed: true); await shot("library-error", true, none)
         try? FileManager.default.removeItem(at: scratch)
+    }
+
+    /// A speech without slides: named steps, and one long text.
+    static func speech(_ store: UserDefaults, _ dir: URL) async {
+        let root = dir.appendingPathComponent("speech"); try? FileManager.default.removeItem(at: root)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let text = "# Feeding time\n\n## Open the cupboard (0 to 1 min)\nGood evening. This is the cupboard, and it is closed. Watch what happens when I sit in front of it and say nothing at all.\n\n## Look at the bowl\nNow I look at the bowl, then at you, then at the bowl again.\nAsk:\n- Do you see the **bottom** of it?\n\n## Walk away\nAnd when it is full, I leave."
+        var made: [URL] = []
+        for (name, t) in [("steps.md", text), ("long.txt", "Good evening.\n\nThis is the cupboard, and it is closed. Watch what happens when I sit in front of it and say nothing at all.\n\nNow I look at the bowl, then at you.")] {
+            let f = dir.appendingPathComponent(name); try? t.write(to: f, atomically: true, encoding: .utf8)
+            defer { try? FileManager.default.removeItem(at: f) }
+            if let r = try? await Ingest.run([f], into: root) { made.append(r.folder) }
+        }
+        guard made.count == 2 else { expect("speeches without slides are read", false); return }
+        let m = Model(store: store, root: root), c = NotesPanel.compact
+        for dark in [false, true] {
+            let tag = dark ? "dark" : "light"
+            m.open(made[0]); await draw("speech-1-\(tag)", m, dark, c.width, c.height, dir)
+            m.go(1); await draw("speech-2-\(tag)", m, dark, c.width, c.height, dir)
+            m.pointed = true; await draw("speech-smallest-\(tag)", m, dark, 330, 110, dir); m.pointed = false
+            m.open(made[1]); await draw("speech-long-\(tag)", m, dark, c.width, c.height, dir)
+        }
+        m.open(made[0]); m.go(2)
+        expect("a speech without slides has steps to turn", m.talk?.isSpeech == true && m.index == 2 && m.slide?.title == "Walk away")
+        let s = Shelf(root: root); s.selected = made[0]
+        for dark in [false, true] {
+            let win = window(AnyView(LibraryView(shelf: s).environment(\.colorScheme, dark ? .dark : .light)), 1000, 680), host = win.contentView!
+            try? await Task.sleep(for: .milliseconds(400))
+            guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
+            host.cacheDisplay(in: host.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: dir.appendingPathComponent("library-speech-\(dark ? "dark" : "light").png"))
+        }
     }
 
     /// The notes at true scale on this Mac's screen, with the current slide presented full screen behind them.

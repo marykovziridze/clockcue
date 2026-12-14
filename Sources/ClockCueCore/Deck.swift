@@ -10,6 +10,13 @@ struct Source {
 
 /// Turns a deck into one picture per slide.
 enum Deck {
+    /// Upright pages with words on them are a written speech; slides lie flat.
+    static func isWritten(_ file: URL) -> Bool {
+        guard let doc = PDFDocument(url: file), let p = doc.page(at: 0) else { return false }
+        let r = p.bounds(for: .cropBox), upright = p.rotation % 180 == 0 ? r.height > r.width : r.width > r.height
+        return upright && doc.string?.contains { $0.isLetter } == true
+    }
+
     static func pdf(_ file: URL) throws -> Source {
         guard let doc = PDFDocument(url: file), !doc.isLocked, doc.pageCount > 0 else { throw IngestError("\(file.lastPathComponent) could not be opened.") }
         let items = try (0..<doc.pageCount).map { i -> Source.Item in
@@ -97,6 +104,8 @@ enum Deck {
       if (document.querySelector('.say, .speech, .script, .teleprompter')) return false;
       if (document.querySelectorAll('.slide, [data-slide], .reveal .slides section').length) return true;
       const s = [...document.querySelectorAll('section, article')].filter(e => !e.querySelector('section, article') && e.offsetHeight);
+      // Long text in tall sections is something to read out, not a slide.
+      if (s.some(e => e.innerText.split(/\s+/).length > 200)) return false;
       return s.length > 0 && s.filter(e => e.offsetHeight >= innerHeight * .8).length * 2 > s.length;
     })()
     """#

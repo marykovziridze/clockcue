@@ -12,7 +12,7 @@ enum Notes {
         switch file.pathExtension.lowercased() {
         case "pdf":
             guard let s = PDFDocument(url: file)?.string else { throw IngestError("\(name) could not be opened.") }
-            return s
+            return unwrapped(s)
         case "docx", "doc", "rtf", "odt":
             guard let a = try? NSAttributedString(url: file, options: [:], documentAttributes: nil) else { throw IngestError("\(name) could not be opened.") }
             return plain(a)
@@ -21,6 +21,19 @@ enum Notes {
             guard let s = (try? String(contentsOf: file, encoding: .utf8)) ?? (try? String(contentsOf: file, usedEncoding: &used)) else { throw IngestError("\(name) could not be read as text.") }
             return s
         }
+    }
+
+    /// A PDF ends every printed line. A line that reaches the right edge runs on into the next one.
+    static func unwrapped(_ s: String) -> String {
+        let lines = s.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+        let edge = Double(lines.map(\.count).max() ?? 0) * 0.8
+        var out: [String] = [], open = false
+        for l in lines {
+            let fresh = l.isEmpty || l.firstMatch(of: #/^(#|[-•–*]\s|\d{1,3}[.):]\s|(?i:slide|page|dia|folie|slayt|sayfa|pagina)\s*\d)/#) != nil
+            if open, !fresh { out[out.count - 1] += " " + l } else { out.append(l) }
+            open = l.count >= 40 && Double(l.count) >= edge
+        }
+        return out.joined(separator: "\n")
     }
 
     /// Word text with its bold kept as **bold** and its list marks as "- ".

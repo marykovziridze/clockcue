@@ -64,8 +64,60 @@ final class CoreTests: XCTestCase {
         let html = "<title>Same</title><article><h2>A</h2><p>One.</p></article>"
         let a = try await load(html).1, b = try await load(html).1
         XCTAssertNotEqual(a, b)
-        do { _ = try await load("<title>X</title><p>Nothing</p>"); XCTFail("should refuse") }
-        catch { XCTAssertEqual(error.localizedDescription, "No slides with notes found in index.html.") }
+        do { _ = try await load("<title>X</title><img src='a.png'>"); XCTFail("should refuse") }
+        catch { XCTAssertEqual(error.localizedDescription, "No words found in index.html.") }
+    }
+
+    // MARK: speeches without slides
+    func told(_ s: Slide) -> [String] { s.blocks.flatMap { b in [b.label] + b.lines.map(\.text) } }
+    @MainActor func testPageUnderHeadings() async throws {
+        let (t, _) = try await load("""
+        <title>tab</title><nav><a>Menu</a></nav><header><h1>My demo</h1><p>For Thursday.</p></header>
+        <h2>Open the app</h2><span class="time">0 to 2 min</span><p>Hello <b>everyone</b>.</p><h3>Remember</h3><ul><li>Slowly<ul><li>Really</li></ul></li></ul>
+        <h2>Search</h2><div>Loose words<br>on two lines.<p>- not a point</p></div><button>Next</button>
+        """)
+        XCTAssertTrue(t.isSpeech); XCTAssertEqual(t.title, "My demo")
+        XCTAssertEqual(t.slides.map(\.title), ["Open the app", "Search"]); XCTAssertEqual(t.slides[0].time, "0 to 2 min")
+        XCTAssertEqual(told(t.slides[0]), ["Say", "For Thursday.", "Hello **everyone**.", "Remember", "Slowly", "Really"])
+        XCTAssertEqual(told(t.slides[1]), ["Say", "Loose words on two lines.", "- not a point"])
+    }
+    /// Two boxes in a longer speech are not the speech.
+    @MainActor func testCardsDoNotHideTheRest() async throws {
+        let (t, _) = try await load("<h1>T</h1><h2>A</h2><p>First words here.</p><div class=card><h3>Tip</h3><p>One.</p></div><h2>B</h2><p>Second words here.</p><div class=card><h3>Tip</h3><p>Two.</p></div>")
+        XCTAssertEqual(t.slides.map(\.title), ["A", "B"])
+        XCTAssertEqual(t.slides.map(told), [["Say", "First words here.", "Tip", "One."], ["Say", "Second words here.", "Tip", "Two."]])
+    }
+    @MainActor func testPageWithoutHeadingsIsOneText() async throws {
+        let (t, _) = try await load("<title>Plain</title><p>One.</p><p>Two.</p>")
+        XCTAssertEqual(t, Talk(title: "Plain", slides: [Slide(title: "", blocks: [Block(label: "Say", lines: [.paragraph("One."), .paragraph("Two.")])])]))
+    }
+    @MainActor func testLongSectionsAreNotADeck() async throws {
+        let long = (1...60).map { "<p>Sentence number \($0) goes here.</p>" }.joined()
+        let (t, _) = try await load("<title>L</title><section><h2>A</h2>\(long)</section><section><h2>B</h2>\(long)</section>")
+        XCTAssertTrue(t.isSpeech); XCTAssertEqual(t.slides.map { $0.blocks[0].lines.count }, [60, 60])
+    }
+    @MainActor func testUnmarkedSpeechSaysHowToGetSteps() async throws {
+        let f = dir.appendingPathComponent("s.txt")
+        try "Hello.\n\nBye.".write(to: f, atomically: true, encoding: .utf8)
+        let a = try await Ingest.run([f], into: talks); XCTAssertEqual(Library.load(a.folder)?.slides.count, 1); XCTAssertTrue(a.remark?.contains("heading") == true)
+        try "## A\nHello.\n## B\nBye.".write(to: f, atomically: true, encoding: .utf8)
+        let b = try await Ingest.run([f], into: talks); XCTAssertEqual(Library.load(b.folder)?.slides.map(\.title), ["A", "B"]); XCTAssertNil(b.remark)
+    }
+    func testPrintedLinesRunOn() {
+        XCTAssertEqual(Notes.unwrapped("Slide 1: Open\nThis sentence is long enough to reach the edge\nof the page.\nA new one.\n- A point that is long enough to reach the edge\n- Another"),
+                       "Slide 1: Open\nThis sentence is long enough to reach the edge of the page.\nA new one.\n- A point that is long enough to reach the edge\n- Another")
+    }
+    /// Upright pages of text are a speech, flat pages are slides.
+    @MainActor func testPDFSpeechAlone() async throws {
+        for (name, w, h, speech) in [("up.pdf", 595.0, 842.0, true), ("flat.pdf", 960.0, 540.0, false)] {
+            let f = dir.appendingPathComponent(name); var box = CGRect(x: 0, y: 0, width: w, height: h)
+            let c = try XCTUnwrap(CGContext(f as CFURL, mediaBox: &box, nil)); c.beginPDFPage(nil)
+            NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
+            for (i, l) in ["Slide 1: Open", "Hello there.", "Slide 2: Close", "Good bye."].enumerated() { (l as NSString).draw(at: CGPoint(x: 40, y: h - 80 - Double(i) * 40), withAttributes: [.font: NSFont.systemFont(ofSize: 14)]) }
+            NSGraphicsContext.restoreGraphicsState(); c.endPDFPage(); c.closePDF()
+            let r = try await Ingest.run([f], into: talks), t = try XCTUnwrap(Library.load(r.folder))
+            XCTAssertEqual(t.isSpeech, speech, name); XCTAssertEqual(t.slides.count, speech ? 2 : 1)
+        }
     }
     /// The page may hold private notes, so it must not reach the network. A local server stands in for the web.
     @MainActor func testPageCannotReachTheNetwork() async throws {

@@ -5,6 +5,8 @@ public struct Talk: Equatable, Sendable {
     public var title: String
     public var slides: [Slide]
     public init(title: String, slides: [Slide]) { self.title = title; self.slides = slides }
+    /// No slide has a picture: a speech for a demo or a talk without a deck, where each part is a step.
+    public var isSpeech: Bool { !slides.isEmpty && slides.allSatisfy { $0.image == nil } }
 }
 
 public struct Slide: Equatable, Sendable {
@@ -134,10 +136,12 @@ public enum Library {
     }
     public static func folders(in root: URL = root) -> [URL] {
         let all = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
-        return all.map { $0.standardizedFileURL }
+        return all.map(same)
             .filter { FileManager.default.fileExists(atPath: $0.appendingPathComponent("talk.md").path) }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
     }
+    /// One spelling per folder, so that a new talk is found again in the list.
+    private static func same(_ f: URL) -> URL { URL(fileURLWithPath: f.standardizedFileURL.path, isDirectory: true) }
     public static func load(_ folder: URL) -> Talk? {
         guard let t = try? String(contentsOf: folder.appendingPathComponent("talk.md"), encoding: .utf8) else { return nil }
         var talk = TalkFile.parse(t)
@@ -177,7 +181,7 @@ public enum Library {
         var folder = root.appendingPathComponent(name), n = 2
         while fm.fileExists(atPath: folder.path) { folder = root.appendingPathComponent("\(name)-\(n)"); n += 1 }
         try fm.moveItem(at: draft, to: folder)
-        return folder.standardizedFileURL
+        return same(folder)
     }
     public static func save(_ talk: Talk, to folder: URL) throws {
         try TalkFile.write(talk).write(to: folder.appendingPathComponent("talk.md"), atomically: true, encoding: .utf8)

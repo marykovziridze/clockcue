@@ -6,24 +6,28 @@ public enum Ingest {
     public struct Result { public var folder: URL; /// Something to look at, in plain words.
         public var remark: String? }
 
-    private enum Kind { case deck(Source), speech(Source), written(Notes.Speech, title: String) }
+    private enum Kind { case deck(Source), speech(Source), written(Notes.Speech, title: String, pictures: Int) }
 
     public static func run(_ files: [URL], into root: URL = Library.root, progress: (String) -> Void = { _ in }) async throws -> Result {
         guard (1...2).contains(files.count) else { throw IngestError("Drop one deck and one speech at a time.") }
-        var deck: Source?, notes: Source?, written: Notes.Speech?, title = ""
-        // A PDF beside an HTML deck is the speech, so web pages are read first.
-        for f in files.sorted(by: { isPage($0) && !isPage($1) }) {
+        var deck: Source?, notes: Source?, written: Notes.Speech?, title = "", remarks: [String] = []
+        // A PDF beside a deck is the speech, so web pages are read first and upright PDF pages last.
+        let upright = Set(files.filter { $0.pathExtension.lowercased() == "pdf" && Deck.isWritten($0) })
+        func order(_ f: URL) -> Int { isPage(f) ? 0 : upright.contains(f) ? 2 : 1 }
+        let alone = files.count == 1
+        for f in files.sorted(by: { order($0) < order($1) }) {
             progress("Reading \(f.lastPathComponent)")
-            switch try await read(f, haveDeck: deck != nil, progress: progress) {
+            switch try await read(f, isSpeech: deck != nil || alone && upright.contains(f), progress: progress) {
             case .deck(let s):
                 if deck != nil { throw IngestError("Both files look like a deck. Drop the deck together with the speech.") }
                 deck = s
             case .speech(let s):
                 if notes != nil || written != nil { throw IngestError("Both files look like a speech. Drop the speech together with the deck.") }
                 notes = s
-            case .written(let w, let t):
+            case .written(let w, let t, let left):
                 if notes != nil || written != nil { throw IngestError("Both files look like a speech. Drop the speech together with the deck.") }
                 written = w; title = w.title.isEmpty ? t : w.title
+                if left > 0 { remarks.append(left == 1 ? "The picture on the page was left out." : "The \(left) pictures on the page were left out.") }
             }
         }
         let names = files.map { $0.deletingPathExtension().lastPathComponent }
@@ -34,23 +38,30 @@ public enum Ingest {
         guard !items.isEmpty else { throw IngestError("No slides or notes found in \(files.map(\.lastPathComponent).joined(separator: " and ")).") }
         let name = [deck?.title, notes?.title, title, names[0]].compactMap { $0 }.first { !$0.isEmpty } ?? "Talk"
         let folder = try Library.create(Talk(title: name, slides: items.map(\.slide)), pictures: items.map(\.picture), in: root)
-        let unsplit = written.map { !$0.split && items.count > 1 } ?? false
-        return Result(folder: folder, remark: unsplit ? "The speech doesn't say where each slide starts, so all of it is on slide 1. Put \"Slide 2\" and so on above each part and drop it again, or move the text here." : nil)
+        if let w = written, !w.split {
+            if items.count > 1 { remarks.append("The speech doesn't say where each slide starts, so all of it is on slide 1. Put \"Slide 2\" and so on above each part and drop it again, or move the text here.") }
+            else if deck == nil { remarks.append("This speech has no headings, so it is one long text to scroll. For steps, put a heading above each part and drop it again.") }
+        }
+        return Result(folder: folder, remark: remarks.isEmpty ? nil : remarks.joined(separator: " "))
     }
 
     private static func isPage(_ f: URL) -> Bool { ["html", "htm"].contains(f.pathExtension.lowercased()) }
 
-    private static func read(_ f: URL, haveDeck: Bool, progress: (String) -> Void) async throws -> Kind {
+    private static func read(_ f: URL, isSpeech: Bool, progress: (String) -> Void) async throws -> Kind {
         switch f.pathExtension.lowercased() {
         case "html", "htm":
             let page = try await OfflinePage.open(f)
             if try await page.web.evaluateJavaScript(Deck.isDeck) as? Bool == true { return .deck(try await Deck.html(page, name: f.lastPathComponent, progress: progress)) }
-            let s = try await SpeechPage.read(page, base: f.deletingLastPathComponent())
-            guard !s.slides.isEmpty else { throw IngestError("No slides with notes found in \(f.lastPathComponent).") }
-            return .speech(s)
-        case "pdf" where !haveDeck: return .deck(try Deck.pdf(f))
+            if let s = try await SpeechPage.cards(page, base: f.deletingLastPathComponent()) { return .speech(s) }
+            let w = try await SpeechPage.words(page)
+            var speech = Notes.read(w.lines.joined(separator: "\n"))
+            // The page has a title of its own, so a line above the first step is something to say.
+            if !speech.title.isEmpty { speech.parts[0].lines.insert(contentsOf: [speech.title, ""], at: 0); speech.title = "" }
+            guard !speech.parts.isEmpty else { throw IngestError("No words found in \(f.lastPathComponent).") }
+            return .written(speech, title: w.title, pictures: w.pictures)
+        case "pdf" where !isSpeech: return .deck(try Deck.pdf(f))
         case "pdf", "docx", "doc", "rtf", "odt", "txt", "md", "markdown", "text":
-            return .written(Notes.read(try Notes.text(of: f)), title: f.deletingPathExtension().lastPathComponent)
+            return .written(Notes.read(try Notes.text(of: f)), title: f.deletingPathExtension().lastPathComponent, pictures: 0)
         case "ppt", "pptx", "key": throw IngestError("Save \(f.lastPathComponent) as PDF first, then drop the PDF.")
         case "pages": throw IngestError("Export \(f.lastPathComponent) to Word first, then drop that.")
         default: throw IngestError("ClockCue can't read \(f.lastPathComponent). Use HTML or PDF for the deck, and Word, text or Markdown for the speech.")
