@@ -10,6 +10,6 @@ export CLOCKCUE_HOME="$T/talks"
 "$BIN" --demo "$T/frames"
 "$BIN" --check "$T/shots"
 mkdir -p docs
-ffmpeg -v error -y -framerate 12 -i "$T/frames/%04d.png" -vf "split[a][b];[a]palettegen=max_colors=96:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" docs/demo.gif
+ffmpeg -v error -y -framerate 12 -i "$T/frames/%04d.png" -vf "split[a][b];[a]palettegen=max_colors=160:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" docs/demo.gif
 cp "$T/shots/library-light.png" docs/library.png
 ls -la docs

@@ -46,7 +46,7 @@ enum Demo {
         static let start = Date(timeIntervalSince1970: 1_000_000)
         private var t: Double { clock.t }
         private let ink = Ink.light
-        private let library = CGRect(x: 250, y: 58, width: 820, height: 514)
+        private let library = CGRect(x: 232, y: 68, width: 820, height: 514)
 
         private func ease(_ a: Double, _ b: Double) -> Double { let x = min(max((t - a) / (b - a), 0), 1); return x * x * (3 - 2 * x) }
         private func along(_ a: CGPoint, _ b: CGPoint, _ k: Double) -> CGPoint { CGPoint(x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k) }
@@ -59,12 +59,13 @@ enum Demo {
         }
 
         // MARK: adding a talk
-        private let home = CGPoint(x: 118, y: 320), over = CGPoint(x: 640, y: 330), button = CGPoint(x: 1002, y: 120)
+        private let home = CGPoint(x: 116, y: 190), over = CGPoint(x: 640, y: 330), button = CGPoint(x: 984, y: 130)
         private var desk: some View {
             let carried = along(home, over, ease(0.8, 2.0)), held = t > 0.7 && t < Script.drop
             let pointer = t < Script.drop ? along(CGPoint(x: 190, y: 480), home, ease(0.1, 0.7)) : along(over, button, ease(4.9, 5.9))
             return ZStack(alignment: .topLeading) {
-                Ink.rgb(0xDDE0E5)
+                Wallpaper()
+                menuBar
                 VStack(spacing: 0) {
                     ZStack {
                         Ink.rgb(0xF1F2F4)
@@ -79,13 +80,25 @@ enum Demo {
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(held && carried.x > library.minX + 60 ? ink.ink : ink.line, lineWidth: held && carried.x > library.minX + 60 ? 3 : 1))
                 .shadow(color: .black.opacity(0.18), radius: 18, y: 8)
                 .offset(x: library.minX, y: library.minY)
-                if t < Script.drop {
-                    HStack(spacing: 14) { file("deck.html", Ink.rgb(0xF6C445)); file("speech.md", Ink.rgb(0x9FD3C0)) }
-                        .position(x: carried.x, y: carried.y - 10)
-                }
+                files.position(x: home.x, y: home.y - 10)
+                if held { files.opacity(0.8).position(x: carried.x, y: carried.y - 10) }
                 let hand = t < Script.drop && t > 0.7 ? carried : pointer
                 Pointer().scaleEffect(abs(t - Script.click) < 0.13 ? 0.82 : 1, anchor: .topLeading).offset(x: hand.x, y: hand.y)
             }
+        }
+        private var files: some View {
+            HStack(spacing: 14) { file("deck.html", Ink.rgb(0xF6C445)); file("speech.md", Ink.rgb(0xF08A6C)) }
+        }
+        private var menuBar: some View {
+            HStack(spacing: 18) {
+                Circle().fill(ink.ink).frame(width: 12, height: 12)
+                Text("Finder").fontWeight(.bold)
+                ForEach(["File", "Edit", "View", "Window"], id: \.self) { Text($0) }
+                Spacer()
+                Image(nsImage: AppDelegate.glyph)
+                Text("Tue 10:09").monospacedDigit()
+            }
+            .font(.system(size: 13)).foregroundStyle(ink.ink).padding(.horizontal, 16).frame(height: 28).background(Color.white.opacity(0.72))
         }
         private func file(_ name: String, _ c: Color) -> some View {
             VStack(spacing: 6) {
@@ -125,6 +138,24 @@ enum Demo {
         private func key(_ s: String, _ down: Bool) -> some View {
             Text(s).font(.system(size: 16, weight: .semibold)).foregroundStyle(down ? .white : ink.ink).padding(.horizontal, 13).frame(minWidth: 44).frame(height: 42)
                 .background(RoundedRectangle(cornerRadius: 8).fill(down ? ink.ink : .white)).shadow(color: .black.opacity(0.22), radius: 0, y: down ? 0 : 3).offset(y: down ? 3 : 0)
+        }
+    }
+
+    /// Big flat shapes in the example talk's colours.
+    struct Wallpaper: View {
+        var body: some View {
+            Canvas { c, z in
+                func disc(_ x: Double, _ y: Double, _ r: Double, _ h: UInt32) { c.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(Ink.rgb(h))) }
+                c.fill(Path(CGRect(origin: .zero, size: z)), with: .color(Ink.rgb(0x9FD3C0)))
+                disc(1010, 120, 250, 0xF6C445)
+                disc(1010, 120, 120, 0xF5EFE2)
+                disc(120, 700, 330, 0xF08A6C)
+                disc(120, 700, 190, 0xF6C445)
+                var hill = Path(); hill.move(to: CGPoint(x: 330, y: z.height))
+                hill.addCurve(to: CGPoint(x: z.width, y: 430), control1: CGPoint(x: 560, y: 470), control2: CGPoint(x: 850, y: 600))
+                hill.addLine(to: CGPoint(x: z.width, y: z.height)); hill.closeSubpath()
+                c.fill(hill, with: .color(Ink.rgb(0x2F6F62)))
+            }
         }
     }
 
