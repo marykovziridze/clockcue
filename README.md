@@ -1,10 +1,12 @@
 # ClockCue
 
-Your speech in a small window under the camera, next to the slide it belongs to, or on its own when you give a demo. It is made to stay out of the screen you share.
+ClockCue is a Mac app that shows your speaker notes while you share your screen. The notes float in a small window on top of your other apps, and the aim is that only you see them.
+
+You give it your slides and your speech, and it shows each part beside a picture of its slide. It also works with a speech alone, for example when you give a demo.
 
 <img src="docs/demo.gif" width="760" alt="A deck and a speech file are dropped on the ClockCue Library. It takes a picture of each slide and lists it beside its notes. After a click on Present, the first slide fills the screen with a small notes window at the top. Control, Option and the right arrow move the notes to the next slide. At the end a switch changes from You see to They see, and the notes window is gone while the slide stays.">
 
-I share my whole desktop in calls, and I don't use PowerPoint, so I had no presenter view. I read my speech from a phone next to the laptop instead. ClockCue puts it on the Mac, where I'm already looking.
+I share my whole desktop in calls, and I don't use PowerPoint, so I had no presenter view. I read my speech from a phone next to the laptop instead. With ClockCue I can read it on the Mac.
 
 **Try it in your own meeting app before you rely on it.** Start a call, join from your phone, share your whole screen and look at the phone. [Check hiding](#check-hiding) keeps track of what you found.
 
