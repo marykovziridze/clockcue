@@ -14,7 +14,8 @@ I share my whole desktop in calls, and I don't use PowerPoint, so I had no prese
 
 | | Where it stands today |
 |---|---|
-| Hidden in Teams, Google Meet, Zoom | not checked in a real call yet |
+| Hidden in Teams | yes, in one real call on 16 December 2026, watched from a second laptop (Teams 26334.2006.5488.1498, macOS 27.2.1) |
+| Hidden in Google Meet, Zoom | not checked in a real call yet |
 | How it hides | it asks macOS to leave the window out of captures; an app that captures another way can still show it |
 | Follows your deck | no: you turn the deck and the notes separately |
 | Version | 0.3.0, built on your Mac with one script, used on one Mac so far |
