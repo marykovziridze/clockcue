@@ -15,7 +15,8 @@ enum Check {
         let m = Model(store: store)
 
         let p = NotesPanel()
-        let host = FirstClickHost(rootView: NotesView(model: m))
+        var hidden = 0
+        let host = FirstClickHost(rootView: NotesView(model: m, hide: { hidden += 1 }))
         p.contentView = host
         expect("window is left out of capture", p.sharingType == .none)
         expect("window never takes the keyboard", !p.canBecomeKey && !p.canBecomeMain && p.styleMask.contains(.nonactivatingPanel))
@@ -29,6 +30,21 @@ enum Check {
         expect("pointing is noticed while another app is active", host.trackingAreas.contains { $0.options.contains([.activeAlways, .mouseEnteredAndExited]) && $0.owner === host })
         expect("window was not shown", !p.isVisible)
         dragging(p, m)
+        // Buttons answer only in an open window, so it opens far outside every screen.
+        let home = p.frame
+        p.setFrameOrigin(NSPoint(x: -9000, y: -9000)); p.orderFrontRegardless(); m.go(-99); m.pointed = true
+        try? await Task.sleep(for: .milliseconds(400))
+        func click(_ at: NSPoint) async {
+            for t in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                p.sendEvent(NSEvent.mouseEvent(with: t, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: p.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+                try? await Task.sleep(for: .milliseconds(80))
+            }
+        }
+        let open = p.frame
+        await click(NSPoint(x: 43, y: 15)); expect("a click on the arrow turns the slide", m.index == 1 || m.count < 2)
+        await click(NSPoint(x: 322, y: 15)); expect("a click on Hide hides the window and does not resize it", hidden == 1 && p.frame == open)
+        p.orderOut(nil); m.pointed = false; m.go(-99); p.setFrame(home, display: false)
+        UserDefaults.standard.removeObject(forKey: "NSWindow Frame compact")
         let keys = Shortcuts(), taken = keys.start { _ in }
         expect("all five shortcuts are free \(taken)", taken.isEmpty)
 

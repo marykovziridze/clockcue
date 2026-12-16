@@ -200,24 +200,21 @@ struct Corner: View {
 }
 
 /// See-through slider, drawn here because the system one greys out in a window that never takes the keyboard.
-/// Further right is more see-through. Its name is written on it: without one it read as part of the text size buttons beside it.
+/// Further right is more see-through. The lines beside it keep it apart from the text size buttons.
 struct Fade: View {
     @Binding var value: Double
     let range: ClosedRange<Double>, ink: Ink
     var body: some View {
         GeometryReader { g in
-            let w = g.size.width - 10, x = (range.upperBound - value) / (range.upperBound - range.lowerBound) * w
-            VStack(spacing: 2) {
-                Text("See-through").font(.system(size: 10, weight: .medium)).foregroundStyle(ink.ink).fixedSize()
-                ZStack(alignment: .leading) {
-                    Capsule().fill(ink.tick).frame(height: 3)
-                    Capsule().fill(ink.ink).frame(width: x + 5, height: 3)
-                    Circle().fill(ink.ink).frame(width: 10, height: 10).offset(x: x)
-                }
+            let w = g.size.width - 12, x = (range.upperBound - value) / (range.upperBound - range.lowerBound) * w
+            ZStack(alignment: .leading) {
+                Capsule().fill(ink.tick).frame(height: 3)
+                Capsule().fill(ink.ink).frame(width: x + 6, height: 3)
+                Circle().fill(ink.ink).frame(width: 12, height: 12).offset(x: x)
             }
             .frame(maxHeight: .infinity).contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { d in
-                value = range.upperBound - min(max((d.location.x - 5) / w, 0), 1) * (range.upperBound - range.lowerBound)
+                value = range.upperBound - min(max((d.location.x - 6) / w, 0), 1) * (range.upperBound - range.lowerBound)
             })
         }
         .accessibilityElement().accessibilityLabel("See-through")
