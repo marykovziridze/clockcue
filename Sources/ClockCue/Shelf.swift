@@ -154,6 +154,13 @@ struct LibraryView: View {
                 Button("Export all") { shelf.export() }.disabled(shelf.entries.isEmpty).opacity(shelf.entries.isEmpty ? 0.4 : 1)
             }
             .buttonStyle(Press(ink: ink)).padding(.horizontal, 10).frame(height: 44)
+            ink.line.frame(height: 1)
+            // The only Quit on screen: the app has no Dock icon and its menu bar icon opens no menu.
+            HStack {
+                Button("Quit ClockCue") { NSApp.terminate(nil) }
+                Spacer()
+            }
+            .buttonStyle(Press(ink: ink)).padding(.horizontal, 10).frame(height: 36)
         }
     }
 

@@ -1,3 +1,5 @@
+<img src="Resources/icon.png" width="112" alt="">
+
 # ClockCue
 
 ClockCue is a Mac app made to keep your speaker notes hidden while you share your whole screen. You see the notes in a small window on top of your other apps. The people in the call should see your screen without them.
@@ -15,7 +17,7 @@ I share my whole desktop in calls, and I don't use PowerPoint, so I had no prese
 | Hidden in Teams, Google Meet, Zoom | not checked in a real call yet |
 | How it hides | it asks macOS to leave the window out of captures; an app that captures another way can still show it |
 | Follows your deck | no: you turn the deck and the notes separately |
-| Version | 0.2.0, built on your Mac with one script, used on one Mac so far |
+| Version | 0.3.0, built on your Mac with one script, used on one Mac so far |
 
 ## Install
 
@@ -27,7 +29,7 @@ cd clockcue
 ./install.sh
 ```
 
-The script builds the app, puts it in `~/Applications` and opens it. There is no download to double-click: I don't sign the app with an Apple developer certificate, so macOS would stop a ready-made copy.
+The script builds the app, puts it in `~/Applications` and opens it. To keep it at hand, drag it from there to the Dock. There is no download to double-click: I don't sign the app with an Apple developer certificate, so macOS would stop a ready-made copy.
 
 `./install.sh --remove` takes the app out and leaves your talks.
 
@@ -41,7 +43,7 @@ Drop the deck and its speech on the Library together. To try it, use the cat's t
 
 **No slides?** Drop the speech alone, also as a web page. Each heading becomes a step, so name the steps after what you do on screen: "Open the app", "Show the search". The notes get the full width of the window, with the step's name above them. A speech without headings is one text to scroll. [example/demo.md](example/demo.md) is the cat's demo.
 
-<img src="docs/library.png" width="760" alt="The ClockCue Library. On the left a search field and the list of talks. On the right every slide of the open talk beside its notes, with buttons to move notes up or down, and Delete and Present at the top.">
+<img src="docs/library.png" width="760" alt="The ClockCue Library. On the left a search field and the list of talks. On the right every slide of the open talk beside its notes, with buttons to move notes up or down, and Delete and Present at the top. Quit ClockCue is at the bottom left.">
 
 In a talk with a deck, a slide without notes shows up in red, and so do notes without a slide. "Move notes down" shifts that slide's notes and all later ones by one slide, and "Move notes up" closes the gap again. Everything you type is saved at once.
 
@@ -55,7 +57,7 @@ In a talk with a deck, a slide without notes shows up in red, and so do notes wi
 
 The shortcuts work while your deck or browser is in front, and the window never takes the keyboard from it.
 
-Point at the window to get its buttons: text size, how see-through it is, the Library. Drag it by the slide picture or the row with the step's name, or drag an edge to resize it. Click the clock to start it. It turns red when you pass the time you planned for the slide.
+Point at the window to get its buttons: previous and next, the Library, text size, how see-through it is, and Hide. Hide takes the window away and leaves ClockCue running: Control Option N or a click on the menu bar icon brings it back. To end ClockCue, press "Quit ClockCue" in the Library. Drag the window anywhere to move it, or drag an edge or a corner to resize it. It remembers its place and size. Click the clock to start it. It turns red when you pass the time you planned for the slide.
 
 ## Check hiding
 
@@ -69,7 +71,8 @@ Point at the window to get its buttons: text size, how see-through it is, the Li
 
 ## What others can still see
 
-- The small clock icon in the menu bar. It opens no menu and says nothing.
+- The ClockCue icon in the Dock, if you put it there.
+- The small icon in the menu bar, a clock in a square with one sharp corner. It opens no menu and doesn't say what it is for.
 - Finder and the file pickers. Add your talks before you start sharing.
 
 ClockCue itself uses no tooltips, menus or pop-ups near your notes, because macOS draws each of those in a window of its own.

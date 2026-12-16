@@ -61,7 +61,6 @@ struct NotesView: View {
     var library: () -> Void = {}
     var add: ([URL]) -> Void = { _ in }
     var hide: () -> Void = {}
-    var quit: () -> Void = {}
     /// Fixed moment for test pictures.
     var now: Date?
     @Environment(\.colorScheme) private var scheme
@@ -75,7 +74,7 @@ struct NotesView: View {
                 else if model.slide == nil { Text("This talk has no slides yet.").font(.system(size: 13)).foregroundStyle(ink.ink).padding(12) }
                 else if model.talk?.isSpeech == true {
                     VStack(spacing: 0) {
-                        bar.padding(.trailing, 10).frame(height: 30).contentShape(Rectangle()).gesture(WindowDragGesture())
+                        bar.padding(.trailing, 10).frame(height: 30)
                         notes
                     }
                     .padding(.leading, 12)
@@ -84,7 +83,6 @@ struct NotesView: View {
                     HStack(alignment: .top, spacing: 12) {
                         side.frame(width: min(max(g.size.width * 0.26, 88), 240)).padding(.vertical, 10)
                             .frame(maxHeight: .infinity, alignment: .top)
-                            .contentShape(Rectangle()).gesture(WindowDragGesture())
                         notes
                     }
                     .padding(.leading, 10)
@@ -102,7 +100,8 @@ struct NotesView: View {
                 if model.pointed || model.slide == nil { controls }
             }
         }
-        .background(ink.paper.opacity(model.paper).gesture(WindowDragGesture()))
+        .background(ink.paper.opacity(model.paper))
+        .overlay(alignment: .bottomTrailing) { if model.pointed || model.slide == nil { Corner(ink: ink) } }
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(dropping ? ink.ink : ink.line, lineWidth: dropping ? 2 : 1))
         .dropDestination(for: URL.self) { files, _ in add(files); return true } isTargeted: { dropping = $0 }
@@ -166,6 +165,8 @@ struct NotesView: View {
         }
     }
 
+    /// Three groups: the talk on the left, how the notes look in the middle, the window on the right. Quit is in the Library,
+    /// so that nothing here ends the app in the middle of a talk.
     private var controls: some View {
         HStack(spacing: 0) {
             Button { model.go(-1) } label: { Image(systemName: "arrow.left") }.disabled(model.index == 0).opacity(model.index == 0 ? 0.35 : 1).accessibilityLabel(model.talk?.isSpeech == true ? "Previous step" : "Previous slide")
@@ -174,36 +175,54 @@ struct NotesView: View {
             Spacer(minLength: 0)
             Button { model.textSize = max(model.textSize - 1, Model.textRange.lowerBound) } label: { Text("A").font(.system(size: 11, weight: .medium)) }.accessibilityLabel("Smaller text")
             Button { model.textSize = min(model.textSize + 1, Model.textRange.upperBound) } label: { Text("A").font(.system(size: 16, weight: .medium)) }.accessibilityLabel("Larger text")
-            Fade(value: $model.paper, range: Model.paperRange, ink: ink).frame(minWidth: 40, maxWidth: 64).padding(.horizontal, 5)
+            rule
+            Fade(value: $model.paper, range: Model.paperRange, ink: ink).frame(width: 64)
+            rule
             Button("Hide", action: hide)
-            Button("Quit", action: quit)
         }
         .buttonStyle(Press(ink: ink)).fixedSize(horizontal: false, vertical: true)
-        .frame(height: 30).padding(.horizontal, 4)
+        .frame(height: NotesPanel.controls).padding(.leading, 4).padding(.trailing, NotesPanel.corner)
         .background(ink.paper).overlay(alignment: .top) { ink.line.frame(height: 1) }
+    }
+    private var rule: some View { ink.line.frame(width: 1, height: 14).padding(.horizontal, 6).accessibilityHidden(true) }
+}
+
+/// Shows where to drag to resize. NotesPanel does the resizing.
+struct Corner: View {
+    let ink: Ink
+    var body: some View {
+        Path { p in
+            for d in [5.0, 9.0] { p.move(to: CGPoint(x: 12, y: 12 - d)); p.addLine(to: CGPoint(x: 12 - d, y: 12)) }
+        }
+        .stroke(ink.grey, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
+        .frame(width: 12, height: 12).padding(4).allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 
 /// See-through slider, drawn here because the system one greys out in a window that never takes the keyboard.
+/// Further right is more see-through. Its name is written on it: without one it read as part of the text size buttons beside it.
 struct Fade: View {
     @Binding var value: Double
     let range: ClosedRange<Double>, ink: Ink
     var body: some View {
         GeometryReader { g in
-            let w = g.size.width - 12, x = (value - range.lowerBound) / (range.upperBound - range.lowerBound) * w
-            ZStack(alignment: .leading) {
-                Capsule().fill(ink.tick).frame(height: 3)
-                Capsule().fill(ink.ink).frame(width: x + 6, height: 3)
-                Circle().fill(ink.ink).frame(width: 12, height: 12).offset(x: x)
+            let w = g.size.width - 10, x = (range.upperBound - value) / (range.upperBound - range.lowerBound) * w
+            VStack(spacing: 2) {
+                Text("See-through").font(.system(size: 10, weight: .medium)).foregroundStyle(ink.ink).fixedSize()
+                ZStack(alignment: .leading) {
+                    Capsule().fill(ink.tick).frame(height: 3)
+                    Capsule().fill(ink.ink).frame(width: x + 5, height: 3)
+                    Circle().fill(ink.ink).frame(width: 10, height: 10).offset(x: x)
+                }
             }
             .frame(maxHeight: .infinity).contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { d in
-                value = range.lowerBound + min(max((d.location.x - 6) / w, 0), 1) * (range.upperBound - range.lowerBound)
+                value = range.upperBound - min(max((d.location.x - 5) / w, 0), 1) * (range.upperBound - range.lowerBound)
             })
         }
         .accessibilityElement().accessibilityLabel("See-through")
-        .accessibilityValue("\(Int(value * 100)) percent")
-        .accessibilityAdjustableAction { value = min(max(value + ($0 == .increment ? 0.05 : -0.05), range.lowerBound), range.upperBound) }
+        .accessibilityValue("\(Int(((1 - value) * 100).rounded())) percent")
+        .accessibilityAdjustableAction { value = min(max(value + ($0 == .increment ? -0.05 : 0.05), range.lowerBound), range.upperBound) }
     }
 }
 

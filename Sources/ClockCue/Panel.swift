@@ -20,6 +20,56 @@ final class NotesPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 
+    /// The row of buttons is showing: a drag there belongs to the buttons and the slider.
+    var controlsShown: () -> Bool = { false }
+    /// Where the pointer is on the screen. Tests put their own here.
+    var pointer: () -> NSPoint = { NSEvent.mouseLocation }
+    static let edge = 6.0, corner = 18.0, controls = 30.0
+    private struct Grab { let from: NSPoint, frame: NSRect, x: Int, y: Int, fixed: Bool; var moving = false }
+    private var grab: Grab?
+
+    /// Which sides a press at this point takes hold of: -1 left or bottom, 1 right or top, 0 none.
+    static func sides(_ p: NSPoint, in s: NSSize) -> (x: Int, y: Int) {
+        func side(_ v: Double, _ length: Double, _ reach: Double) -> Int { v < reach ? -1 : v > length - reach ? 1 : 0 }
+        let wide = (side(p.x, s.width, corner), side(p.y, s.height, corner))
+        if wide.0 != 0 && wide.1 != 0 { return wide }
+        return (side(p.x, s.width, edge), side(p.y, s.height, edge))
+    }
+
+    /// Drag anywhere to move, an edge or corner to resize. Handled here, before the views, so it works over the notes too
+    /// and while another app is active. A press without a drag still reaches the buttons.
+    override func sendEvent(_ e: NSEvent) {
+        switch e.type {
+        case .leftMouseDown:
+            let p = e.locationInWindow, s = Self.sides(p, in: frame.size)
+            grab = Grab(from: pointer(), frame: frame, x: s.x, y: s.y, fixed: controlsShown() && p.y < Self.controls)
+            if s.x == 0 && s.y == 0 { super.sendEvent(e) }
+        case .leftMouseDragged:
+            guard var g = grab else { return super.sendEvent(e) }
+            let now = pointer(), dx = now.x - g.from.x, dy = now.y - g.from.y
+            if g.x != 0 || g.y != 0 { setFrame(resized(g.frame, g.x, g.y, dx, dy), display: true); return }
+            if g.fixed { return super.sendEvent(e) }
+            if !g.moving {
+                guard hypot(dx, dy) > 3 else { return }
+                g.moving = true; grab = g
+            }
+            setFrameOrigin(NSPoint(x: g.frame.minX + dx, y: g.frame.minY + dy))
+        case .leftMouseUp:
+            let g = grab; grab = nil
+            guard let g, g.moving || g.x != 0 || g.y != 0 else { return super.sendEvent(e) }
+            saveFrame(usingName: "compact")
+            // Let go far outside, so a button the drag started on is released without being pressed.
+            if g.moving, let away = NSEvent.mouseEvent(with: .leftMouseUp, location: NSPoint(x: -9999, y: -9999), modifierFlags: [], timestamp: e.timestamp,
+                                                       windowNumber: windowNumber, context: nil, eventNumber: e.eventNumber, clickCount: 1, pressure: 0) { super.sendEvent(away) }
+        default: super.sendEvent(e)
+        }
+    }
+    /// The side across from the one being dragged stays where it is, also at the smallest size.
+    private func resized(_ f: NSRect, _ x: Int, _ y: Int, _ dx: Double, _ dy: Double) -> NSRect {
+        let w = max(minSize.width, f.width + Double(x) * dx), h = max(minSize.height, f.height + Double(y) * dy)
+        return NSRect(x: x < 0 ? f.maxX - w : f.minX, y: y < 0 ? f.maxY - h : f.minY, width: w, height: h)
+    }
+
     /// Right under the camera, so reading looks like looking at people, unless a place was saved that is still on a screen.
     func place() {
         if setFrameUsingName("compact"), NSScreen.screens.contains(where: { $0.visibleFrame.intersection(frame).width > 120 && $0.visibleFrame.intersection(frame).height > 60 }) {

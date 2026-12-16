@@ -28,6 +28,7 @@ enum Check {
         expect("window sits centred at the top", abs(p.frame.midX - screen.midX) < 1 && NSScreen.main!.visibleFrame.maxY - p.frame.maxY < 4)
         expect("pointing is noticed while another app is active", host.trackingAreas.contains { $0.options.contains([.activeAlways, .mouseEnteredAndExited]) && $0.owner === host })
         expect("window was not shown", !p.isVisible)
+        dragging(p, m)
         let keys = Shortcuts(), taken = keys.start { _ in }
         expect("all five shortcuts are free \(taken)", taken.isEmpty)
 
@@ -73,6 +74,36 @@ enum Check {
             expect("a new slide starts at the top", abs((find(w.contentView!)?.contentView.bounds.minY ?? -99) - a) < 1)
         } else { expect("notes can scroll", false) }
         return ok
+    }
+
+    /// Presses, drags and lets go on the real window, which stays off screen.
+    static func dragging(_ p: NotesPanel, _ m: Model) {
+        p.controlsShown = { m.pointed }
+        let home = p.frame, t0 = m.startedAt
+        func drag(_ at: NSPoint, _ dx: Double, _ dy: Double) -> NSRect {
+            p.setFrame(home, display: true)
+            let start = NSPoint(x: home.minX + at.x, y: home.minY + at.y)
+            func send(_ t: NSEvent.EventType, _ k: Double) {
+                p.pointer = { NSPoint(x: start.x + dx * k, y: start.y + dy * k) }
+                p.sendEvent(NSEvent.mouseEvent(with: t, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: p.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+            }
+            send(.leftMouseDown, 0); send(.leftMouseDragged, 0.5); send(.leftMouseDragged, 1); send(.leftMouseUp, 1)
+            return p.frame
+        }
+        let w = home.width, h = home.height, moved = home.offsetBy(dx: 80, dy: -60)
+        expect("dragging the notes moves the window", drag(NSPoint(x: w * 0.7, y: h / 2), 80, -60) == moved)
+        expect("dragging the slide picture moves the window", drag(NSPoint(x: 40, y: h - 30), 80, -60) == moved)
+        expect("a tiny slip does not move it", drag(NSPoint(x: w * 0.7, y: h / 2), 2, 1) == home)
+        expect("the bottom right corner resizes", drag(NSPoint(x: w - 8, y: 8), 100, -50) == NSRect(x: home.minX, y: home.minY - 50, width: w + 100, height: h + 50))
+        expect("the left edge resizes", drag(NSPoint(x: 2, y: h / 2), -40, 0) == NSRect(x: home.minX - 40, y: home.minY, width: w + 40, height: h))
+        let small = drag(NSPoint(x: 2, y: h / 2), 900, 0)
+        expect("it stops at the smallest size, the other side in place", small.width == p.minSize.width && small.maxX == home.maxX)
+        m.pointed = true
+        expect("dragging the slider leaves the window alone", drag(NSPoint(x: w * 0.7, y: 15), 30, 0) == home)
+        m.pointed = false
+        expect("dragging never starts the timer", m.startedAt == t0)
+        p.setFrame(home, display: true); p.pointer = { NSEvent.mouseLocation }
+        UserDefaults.standard.removeObject(forKey: "NSWindow Frame compact")
     }
 
     /// The Library with the real talks, then with a copy that has a gap, then empty.

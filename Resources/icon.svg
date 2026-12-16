@@ -1,0 +1,45 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="1024" height="1024">
+<title>ClockCue</title>
+<rect x="98" y="98" width="828" height="828" rx="184" fill="#F3F4EF" stroke="#DEDFDC" stroke-width="2"/>
+<rect x="198.0" y="655.0" width="48" height="11" fill="#B4B8BD" transform="rotate(0.0 222.0 660.5)"/>
+<rect x="198.0" y="607.8" width="48" height="11" fill="#B4B8BD" transform="rotate(0.0 222.0 613.3)"/>
+<rect x="198.0" y="560.7" width="48" height="11" fill="#B4B8BD" transform="rotate(0.0 222.0 566.2)"/>
+<rect x="198.0" y="513.5" width="48" height="11" fill="#B4B8BD" transform="rotate(0.0 222.0 519.0)"/>
+<rect x="198.0" y="466.3" width="48" height="11" fill="#B4B8BD" transform="rotate(0.0 222.0 471.8)"/>
+<rect x="198.0" y="419.2" width="48" height="11" fill="#B4B8BD" transform="rotate(0.0 222.0 424.7)"/>
+<rect x="201.1" y="372.2" width="48" height="11" fill="#B4B8BD" transform="rotate(190.4 225.1 377.7)"/>
+<rect x="215.3" y="327.3" width="48" height="11" fill="#B4B8BD" transform="rotate(204.6 239.3 332.8)"/>
+<rect x="240.0" y="287.3" width="48" height="11" fill="#B4B8BD" transform="rotate(218.9 264.0 292.8)"/>
+<rect x="273.9" y="254.6" width="48" height="11" fill="#B4B8BD" transform="rotate(233.1 297.9 260.1)"/>
+<rect x="314.7" y="231.2" width="48" height="11" fill="#B4B8BD" transform="rotate(247.3 338.7 236.7)"/>
+<rect x="360.0" y="218.6" width="48" height="11" fill="#B4B8BD" transform="rotate(261.5 384.0 224.1)"/>
+<rect x="407.1" y="216.5" width="48" height="11" fill="#B4B8BD" transform="rotate(90.0 431.1 222.0)"/>
+<rect x="454.2" y="216.5" width="48" height="11" fill="#B4B8BD" transform="rotate(90.0 478.2 222.0)"/>
+<rect x="501.4" y="216.5" width="48" height="11" fill="#B4B8BD" transform="rotate(90.0 525.4 222.0)"/>
+<rect x="548.6" y="216.5" width="48" height="11" fill="#B4B8BD" transform="rotate(90.0 572.6 222.0)"/>
+<rect x="595.7" y="216.7" width="48" height="11" fill="#B4B8BD" transform="rotate(272.3 619.7 222.2)"/>
+<rect x="642.1" y="224.4" width="48" height="11" fill="#B4B8BD" transform="rotate(286.6 666.1 229.9)"/>
+<rect x="685.2" y="243.3" width="48" height="11" fill="#B4B8BD" transform="rotate(300.8 709.2 248.8)"/>
+<rect x="722.4" y="272.1" width="48" height="11" fill="#B4B8BD" transform="rotate(315.0 746.4 277.6)"/>
+<rect x="751.2" y="309.3" width="48" height="11" fill="#B4B8BD" transform="rotate(329.2 775.2 314.8)"/>
+<rect x="770.1" y="352.4" width="48" height="11" fill="#B4B8BD" transform="rotate(343.4 794.1 357.9)"/>
+<rect x="777.8" y="398.8" width="48" height="11" fill="#B4B8BD" transform="rotate(357.7 801.8 404.3)"/>
+<rect x="778.0" y="445.9" width="48" height="11" fill="#B4B8BD" transform="rotate(180.0 802.0 451.4)"/>
+<rect x="778.0" y="493.1" width="48" height="11" fill="#B4B8BD" transform="rotate(180.0 802.0 498.6)"/>
+<rect x="778.0" y="540.3" width="48" height="11" fill="#B4B8BD" transform="rotate(180.0 802.0 545.8)"/>
+<rect x="778.0" y="587.4" width="48" height="11" fill="#B4B8BD" transform="rotate(180.0 802.0 592.9)"/>
+<rect x="775.9" y="634.5" width="48" height="11" fill="#B4B8BD" transform="rotate(8.5 799.9 640.0)"/>
+<rect x="763.3" y="679.8" width="48" height="11" fill="#B4B8BD" transform="rotate(22.7 787.3 685.3)"/>
+<rect x="739.9" y="720.6" width="48" height="11" fill="#B4B8BD" transform="rotate(36.9 763.9 726.1)"/>
+<rect x="707.2" y="754.5" width="48" height="11" fill="#B4B8BD" transform="rotate(51.1 731.2 760.0)"/>
+<rect x="667.2" y="779.2" width="48" height="11" fill="#B4B8BD" transform="rotate(65.4 691.2 784.7)"/>
+<rect x="622.3" y="793.4" width="48" height="11" fill="#B4B8BD" transform="rotate(79.6 646.3 798.9)"/>
+<rect x="575.3" y="796.5" width="48" height="11" fill="#B4B8BD" transform="rotate(270.0 599.3 802.0)"/>
+<rect x="528.2" y="796.5" width="48" height="11" fill="#B4B8BD" transform="rotate(270.0 552.2 802.0)"/>
+<rect x="481.0" y="796.5" width="48" height="11" fill="#B4B8BD" transform="rotate(270.0 505.0 802.0)"/>
+<rect x="433.8" y="796.5" width="48" height="11" fill="#B4B8BD" transform="rotate(270.0 457.8 802.0)"/>
+<rect x="386.7" y="796.5" width="48" height="11" fill="#B4B8BD" transform="rotate(270.0 410.7 802.0)"/>
+<rect x="339.5" y="796.5" width="48" height="11" fill="#B4B8BD" transform="rotate(270.0 363.5 802.0)"/>
+<path d="M222 684 V802 H340" fill="none" stroke="#F47B1B" stroke-width="30" stroke-linejoin="miter"/>
+<path d="M512 318 V512 L662 600" fill="none" stroke="#111214" stroke-width="34" stroke-linecap="butt" stroke-linejoin="miter"/>
+</svg>

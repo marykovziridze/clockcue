@@ -15,11 +15,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         let host = FirstClickHost(rootView: NotesView(model: model, library: { [weak self] in self?.openLibrary() },
-            add: { [weak self] f in self?.openLibrary(); self?.shelf.add(f) }, hide: { [weak self] in self?.panel.orderOut(nil); self?.model.pointed = false }, quit: { NSApp.terminate(nil) }))
+            add: { [weak self] f in self?.openLibrary(); self?.shelf.add(f) }, hide: { [weak self] in self?.panel.orderOut(nil); self?.model.pointed = false }))
         host.pointed = { [weak self] in self?.model.pointed = $0 }
         panel.contentView = host
+        panel.controlsShown = { [weak self] in self.map { $0.model.pointed || $0.model.slide == nil } ?? false }
         panel.place()
-        // The menu bar is part of a shared screen, so the icon says nothing and opens no menu: it shows or hides the notes.
+        // The menu bar is part of a shared screen, so the icon doesn't name the app and opens no menu: it shows or hides the notes.
         let i = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         i.button?.image = Self.glyph; i.button?.target = self; i.button?.action = #selector(toggle)
         i.button?.setAccessibilityLabel("Show or hide notes")
@@ -55,12 +56,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         default: toggle()
         }
     }
+    /// The app icon's outline, a square with one sharp corner, and clock hands. ClockOffice's family, with a shape of its own.
     static let glyph: NSImage = {
-        let i = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+        let i = NSImage(size: NSSize(width: 20, height: 20), flipped: false) { _ in
             NSColor.black.setStroke()
-            let c = NSBezierPath(ovalIn: NSRect(x: 2.5, y: 2.5, width: 13, height: 13)); c.lineWidth = 1.5; c.stroke()
-            let h = NSBezierPath(); h.move(to: NSPoint(x: 9, y: 12.5)); h.line(to: NSPoint(x: 9, y: 9)); h.line(to: NSPoint(x: 11.5, y: 7.5))
-            h.lineWidth = 1.5; h.lineCapStyle = .round; h.stroke()
+            let a = 2.75, b = 17.25, r = 4.75, p = NSBezierPath()
+            p.move(to: NSPoint(x: a, y: a)); p.line(to: NSPoint(x: b - r, y: a))
+            p.appendArc(withCenter: NSPoint(x: b - r, y: a + r), radius: r, startAngle: 270, endAngle: 0)
+            p.appendArc(withCenter: NSPoint(x: b - r, y: b - r), radius: r, startAngle: 0, endAngle: 90)
+            p.appendArc(withCenter: NSPoint(x: a + r, y: b - r), radius: r, startAngle: 90, endAngle: 180)
+            p.close()
+            p.move(to: NSPoint(x: 10, y: 14)); p.line(to: NSPoint(x: 10, y: 10)); p.line(to: NSPoint(x: 12.9, y: 8.3))
+            p.lineWidth = 1.5; p.lineCapStyle = .round; p.lineJoinStyle = .miter; p.stroke()
             return true
         }
         i.isTemplate = true
