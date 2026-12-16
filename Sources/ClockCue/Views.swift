@@ -165,20 +165,21 @@ struct NotesView: View {
         }
     }
 
-    /// Three groups: the talk on the left, how the notes look in the middle, the window on the right. Quit is in the Library,
+    /// Three groups: the arrows on the left, large and alone because they are pressed in the middle of a talk; how the notes look;
+    /// and the Library and Hide, far from the arrows so that a miss opens nothing. Quit is in the Library,
     /// so that nothing here ends the app in the middle of a talk.
     private var controls: some View {
         HStack(spacing: 0) {
-            Button { model.go(-1) } label: { Image(systemName: "arrow.left") }.disabled(model.index == 0).opacity(model.index == 0 ? 0.35 : 1).accessibilityLabel(model.talk?.isSpeech == true ? "Previous step" : "Previous slide")
-            Button { model.go(1) } label: { Image(systemName: "arrow.right") }.disabled(model.index + 1 >= model.count).opacity(model.index + 1 >= model.count ? 0.35 : 1).accessibilityLabel(model.talk?.isSpeech == true ? "Next step" : "Next slide")
-            Button("Library", action: library)
+            Button { model.go(-1) } label: { Image(systemName: "arrow.left").frame(width: 28) }.disabled(model.index == 0).opacity(model.index == 0 ? 0.35 : 1).accessibilityLabel(model.talk?.isSpeech == true ? "Previous step" : "Previous slide")
+            Button { model.go(1) } label: { Image(systemName: "arrow.right").frame(width: 28) }.disabled(model.index + 1 >= model.count).opacity(model.index + 1 >= model.count ? 0.35 : 1).accessibilityLabel(model.talk?.isSpeech == true ? "Next step" : "Next slide")
             Spacer(minLength: 0)
             Button { model.textSize = max(model.textSize - 1, Model.textRange.lowerBound) } label: { Text("A").font(.system(size: 11, weight: .medium)) }.accessibilityLabel("Smaller text")
             Button { model.textSize = min(model.textSize + 1, Model.textRange.upperBound) } label: { Text("A").font(.system(size: 16, weight: .medium)) }.accessibilityLabel("Larger text")
             rule
-            Fade(value: $model.paper, range: Model.paperRange, ink: ink).frame(width: 64)
+            Fade(value: $model.paper, range: Model.paperRange, ink: ink).frame(minWidth: 40, maxWidth: 64)
             rule
-            Button("Hide", action: hide)
+            Button("Library", action: library).fixedSize()
+            Button("Hide", action: hide).fixedSize()
         }
         .buttonStyle(Press(ink: ink)).fixedSize(horizontal: false, vertical: true)
         .frame(height: NotesPanel.controls).padding(.leading, 4).padding(.trailing, NotesPanel.corner)

@@ -58,7 +58,7 @@ In a talk with a deck, a slide without notes shows up in red, and so do notes wi
 
 The shortcuts work while your deck or browser is in front, and the window never takes the keyboard from it.
 
-Point at the window to get its buttons: previous and next, the Library, text size, how see-through it is, and Hide. Hide takes the window away and leaves ClockCue running: Control Option N or a click on the menu bar icon brings it back. To end ClockCue, press "Quit ClockCue" in the Library. Drag the window anywhere to move it, or drag an edge or a corner to resize it. It remembers its place and size. Click the clock to start it. It turns red when you pass the time you planned for the slide.
+Point at the window to get its buttons: previous and next, text size, how see-through it is, the Library, and Hide. Hide takes the window away and leaves ClockCue running: Control Option N or a click on the menu bar icon brings it back. To end ClockCue, press "Quit ClockCue" in the Library. Drag the window anywhere to move it, or drag an edge or a corner to resize it. It remembers its place and size. Click the clock to start it. It turns red when you pass the time you planned for the slide.
 
 ## Check hiding
 

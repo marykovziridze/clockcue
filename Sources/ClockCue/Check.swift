@@ -15,8 +15,8 @@ enum Check {
         let m = Model(store: store)
 
         let p = NotesPanel()
-        var hidden = 0
-        let host = FirstClickHost(rootView: NotesView(model: m, hide: { hidden += 1 }))
+        var hidden = 0, opened = 0
+        let host = FirstClickHost(rootView: NotesView(model: m, library: { opened += 1 }, hide: { hidden += 1 }))
         p.contentView = host
         expect("window is left out of capture", p.sharingType == .none)
         expect("window never takes the keyboard", !p.canBecomeKey && !p.canBecomeMain && p.styleMask.contains(.nonactivatingPanel))
@@ -41,7 +41,10 @@ enum Check {
             }
         }
         let open = p.frame
-        await click(NSPoint(x: 43, y: 15)); expect("a click on the arrow turns the slide", m.index == 1 || m.count < 2)
+        await click(NSPoint(x: 64, y: 15)); expect("a click on the arrow turns the slide", m.index == 1 || m.count < 2)
+        for x in [88.0, 100, 112] { await click(NSPoint(x: x, y: 15)) }
+        expect("a miss beside the arrows opens nothing", opened == 0 && hidden == 0)
+        await click(NSPoint(x: 282, y: 15)); expect("a click on Library opens it", opened == 1)
         await click(NSPoint(x: 322, y: 15)); expect("a click on Hide hides the window and does not resize it", hidden == 1 && p.frame == open)
         p.orderOut(nil); m.pointed = false; m.go(-99); p.setFrame(home, display: false)
         UserDefaults.standard.removeObject(forKey: "NSWindow Frame compact")
